@@ -1,0 +1,56 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Deal move to Lost",
+  "objectType": "deal",
+  "reEnroll": false,
+  "purpose": "Move deals to Lost once a lost reason is chosen; one special reason goes to a separate holding stage.",
+  "trigger": {
+    "deal.pipeline": "[PIPELINE]",
+    "deal.stage": [
+      "[DRAFT]",
+      "[NEGOTIATION]",
+      "[RFQ]",
+      "[PRICE SEEN]",
+      "[QUOTED]"
+    ],
+    "deal.lost_reason": "is known"
+  },
+  "actions": [
+    {
+      "type": "branch",
+      "name": "special lost reason?",
+      "branches": [
+        {
+          "if": {
+            "deal.lost_reason": "is [SPECIAL REASON]"
+          },
+          "actions": [
+            {
+              "type": "set_property",
+              "target": "deal",
+              "property": "pipeline_and_stage",
+              "value": "[HOLDING STAGE]"
+            },
+            {
+              "type": "end"
+            }
+          ]
+        },
+        {
+          "if": "none met",
+          "actions": [
+            {
+              "type": "set_property",
+              "target": "deal",
+              "property": "pipeline_and_stage",
+              "value": "[LOST STAGE]"
+            },
+            {
+              "type": "end"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

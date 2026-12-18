@@ -1,0 +1,175 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Ordered stage: company to Customer",
+  "objectType": "deal",
+  "reEnroll": false,
+  "purpose": "Step the associated company up to Customer when a deal is ordered.",
+  "trigger": {
+    "deal.pipeline": "[PIPELINE]",
+    "deal.stage": "[ORDERED STAGE]"
+  },
+  "actions": [
+    {
+      "type": "delay",
+      "minutes": 3
+    },
+    {
+      "type": "branch",
+      "name": "already customer?",
+      "branches": [
+        {
+          "if": "company lifecycle is customer",
+          "actions": [
+            {
+              "type": "end"
+            }
+          ]
+        },
+        {
+          "if": "company lifecycle is not customer or returning customer",
+          "actions": [
+            {
+              "type": "branch",
+              "name": "company lifecycle stage",
+              "branches": [
+                {
+                  "if": {
+                    "associated_companies.lifecycle_stage": "is unknown"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "marketing_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "sales_accepted_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "associated_companies.lifecycle_stage": "is lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "marketing_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "sales_accepted_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "associated_companies.lifecycle_stage": "is marketing_qualified_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "sales_accepted_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "associated_companies.lifecycle_stage": "is sales_accepted_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "associated_companies.lifecycle_stage": "is sales_qualified_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_companies",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": "none met",
+                  "actions": [
+                    {
+                      "type": "end"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Call-back form routing",
+  "objectType": "contact",
+  "reEnroll": false,
+  "purpose": "Tag new inbound call-back requests and give them an owner.",
+  "trigger": {
+    "form submitted": "[CALL BACK FORM]"
+  },
+  "actions": [
+    {
+      "type": "branch",
+      "name": "known?",
+      "branches": [
+        {
+          "if": "existing company and contact",
+          "actions": [
+            {
+              "type": "end"
+            }
+          ]
+        },
+        {
+          "if": "new lead",
+          "actions": [
+            {
+              "type": "set_property",
+              "target": "contact",
+              "property": "marketing_lead",
+              "value": "Organic"
+            },
+            {
+              "type": "set_property",
+              "target": "contact",
+              "property": "contact_owner",
+              "value": "[OWNER]"
+            },
+            {
+              "type": "end"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Draft timestamp",
+  "objectType": "deal",
+  "reEnroll": false,
+  "purpose": "Stamp the date a deal enters Draft.",
+  "trigger": {
+    "deal.pipeline": "[PIPELINE]",
+    "deal.stage": "[DRAFT STAGE]"
+  },
+  "actions": [
+    {
+      "type": "set_property",
+      "target": "deal",
+      "property": "[TURNED DRAFT DATE PROPERTY]",
+      "value": "date this action was executed"
+    },
+    {
+      "type": "end"
+    }
+  ]
+}

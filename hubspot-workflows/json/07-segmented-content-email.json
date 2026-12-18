@@ -1,0 +1,84 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Segmented content email",
+  "objectType": "contact",
+  "reEnroll": false,
+  "purpose": "Send a segmented content email to cold contacts who are not in an active sales sequence.",
+  "trigger": {
+    "last_contacted": "more than 20 days ago",
+    "now_in_sequence": "is not true or is empty",
+    "further audience conditions": "[ADD YOURS]"
+  },
+  "actions": [
+    {
+      "type": "delay_until",
+      "date": "[SEND DATE AND TIME]"
+    },
+    {
+      "type": "branch",
+      "name": "delay status",
+      "branches": [
+        {
+          "if": "on assigned date",
+          "actions": [
+            {
+              "type": "set_marketing_contact_status",
+              "value": "marketing contact"
+            },
+            {
+              "type": "branch",
+              "name": "tech interest",
+              "branches": [
+                {
+                  "if": {
+                    "[TECH INTEREST PROPERTY]": "is [TOPIC A]"
+                  },
+                  "actions": [
+                    {
+                      "type": "send_email",
+                      "email": "[EMAIL A]"
+                    },
+                    {
+                      "type": "end"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "[TECH INTEREST PROPERTY]": "is [TOPIC B]"
+                  },
+                  "actions": [
+                    {
+                      "type": "send_email",
+                      "email": "[EMAIL B]"
+                    },
+                    {
+                      "type": "end"
+                    }
+                  ]
+                },
+                {
+                  "if": "other",
+                  "actions": [
+                    {
+                      "type": "go_to",
+                      "step": "send [EMAIL A]"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "if": "after assigned date",
+          "actions": [
+            {
+              "type": "end"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

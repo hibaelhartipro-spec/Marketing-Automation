@@ -1,0 +1,73 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Campaign form: owner and follow-up task",
+  "objectType": "contact",
+  "reEnroll": false,
+  "purpose": "Route campaign form leads: assign an owner when missing and create a follow-up task.",
+  "trigger": {
+    "form submitted": "[CAMPAIGN FORM]"
+  },
+  "actions": [
+    {
+      "type": "branch",
+      "name": "owner known?",
+      "branches": [
+        {
+          "if": "contact or company owner is known",
+          "actions": [
+            {
+              "type": "create_task",
+              "title": "[TASK TITLE]",
+              "assign_to": "contact owner"
+            },
+            {
+              "type": "end"
+            }
+          ]
+        },
+        {
+          "if": "none met",
+          "actions": [
+            {
+              "type": "branch",
+              "name": "contact owner?",
+              "branches": [
+                {
+                  "if": "contact owner is known",
+                  "actions": [
+                    {
+                      "type": "end"
+                    }
+                  ]
+                },
+                {
+                  "if": "none met",
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "contact",
+                      "property": "contact_owner",
+                      "value": "[DEFAULT OWNER]"
+                    },
+                    {
+                      "type": "delay",
+                      "minutes": 1
+                    },
+                    {
+                      "type": "create_task",
+                      "title": "[TASK TITLE]",
+                      "assign_to": "contact owner"
+                    },
+                    {
+                      "type": "end"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

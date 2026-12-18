@@ -1,0 +1,179 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Ordered stage: contact to Customer",
+  "objectType": "deal",
+  "reEnroll": false,
+  "purpose": "Step the associated contacts up to Customer so every stage date is recorded.",
+  "trigger": {
+    "deal.pipeline": "[PIPELINE]",
+    "deal.stage": "[ORDERED STAGE]"
+  },
+  "actions": [
+    {
+      "type": "delay",
+      "minutes": 1
+    },
+    {
+      "type": "branch",
+      "name": "already customer?",
+      "branches": [
+        {
+          "if": "contact lifecycle is customer or returning customer",
+          "actions": [
+            {
+              "type": "end"
+            }
+          ]
+        },
+        {
+          "if": "contact lifecycle is not customer or returning customer",
+          "actions": [
+            {
+              "type": "delay",
+              "minutes": 2
+            },
+            {
+              "type": "branch",
+              "name": "contact lifecycle stage",
+              "branches": [
+                {
+                  "if": {
+                    "associated_contacts.lifecycle_stage": "is unknown"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "marketing_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_accepted_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "associated_contacts.lifecycle_stage": "is lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "marketing_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_accepted_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "associated_contacts.lifecycle_stage": "is marketing_qualified_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_accepted_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "associated_contacts.lifecycle_stage": "is sales_accepted_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "associated_contacts.lifecycle_stage": "is sales_qualified_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "customer"
+                    }
+                  ]
+                },
+                {
+                  "if": "none met",
+                  "actions": [
+                    {
+                      "type": "end"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

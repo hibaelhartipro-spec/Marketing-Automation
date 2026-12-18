@@ -1,0 +1,123 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Quoting stage: contact to SQL",
+  "objectType": "deal",
+  "reEnroll": false,
+  "purpose": "Move the contact up to Sales Qualified Lead one stage at a time when a deal reaches quoting or negotiation.",
+  "trigger": {
+    "deal.pipeline": "[PIPELINE]",
+    "deal.stage": [
+      "[NEGOTIATION STAGE]",
+      "[QUOTED STAGE]"
+    ],
+    "deal has associated contact": true
+  },
+  "actions": [
+    {
+      "type": "branch",
+      "name": "lifecycle stage already set?",
+      "branches": [
+        {
+          "if": "lifecycle stage is set",
+          "actions": [
+            {
+              "type": "end"
+            }
+          ]
+        },
+        {
+          "if": "lifecycle stage is not updated",
+          "actions": [
+            {
+              "type": "branch",
+              "name": "contact lifecycle stage",
+              "branches": [
+                {
+                  "if": {
+                    "contact.lifecycle_stage": "is unknown"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "marketing_qualified_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_accepted_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "contact.lifecycle_stage": "is marketing_qualified_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_accepted_lead"
+                    },
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "contact.lifecycle_stage": "is sales_accepted_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "set_property",
+                      "target": "associated_contacts",
+                      "property": "lifecycle_stage",
+                      "value": "sales_qualified_lead"
+                    }
+                  ]
+                },
+                {
+                  "if": {
+                    "contact.lifecycle_stage": "is sales_qualified_lead"
+                  },
+                  "actions": [
+                    {
+                      "type": "end"
+                    }
+                  ]
+                },
+                {
+                  "if": "none met",
+                  "actions": [
+                    {
+                      "type": "end"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,779 @@
+{
+  "_note": "Generic, anonymised blueprint of nine HubSpot workflows. Not an importable HubSpot export: it documents the logic so it can be rebuilt by hand. Replace every [PLACEHOLDER] with your own pipeline, stage, form, email, owner and property.",
+  "workflows": [
+    {
+      "name": "Quoting stage: contact to SQL",
+      "objectType": "deal",
+      "reEnroll": false,
+      "purpose": "Move the contact up to Sales Qualified Lead one stage at a time when a deal reaches quoting or negotiation.",
+      "trigger": {
+        "deal.pipeline": "[PIPELINE]",
+        "deal.stage": [
+          "[NEGOTIATION STAGE]",
+          "[QUOTED STAGE]"
+        ],
+        "deal has associated contact": true
+      },
+      "actions": [
+        {
+          "type": "branch",
+          "name": "lifecycle stage already set?",
+          "branches": [
+            {
+              "if": "lifecycle stage is set",
+              "actions": [
+                {
+                  "type": "end"
+                }
+              ]
+            },
+            {
+              "if": "lifecycle stage is not updated",
+              "actions": [
+                {
+                  "type": "branch",
+                  "name": "contact lifecycle stage",
+                  "branches": [
+                    {
+                      "if": {
+                        "contact.lifecycle_stage": "is unknown"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "marketing_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_accepted_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "contact.lifecycle_stage": "is marketing_qualified_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_accepted_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "contact.lifecycle_stage": "is sales_accepted_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "contact.lifecycle_stage": "is sales_qualified_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "end"
+                        }
+                      ]
+                    },
+                    {
+                      "if": "none met",
+                      "actions": [
+                        {
+                          "type": "end"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ordered stage: contact to Customer",
+      "objectType": "deal",
+      "reEnroll": false,
+      "purpose": "Step the associated contacts up to Customer so every stage date is recorded.",
+      "trigger": {
+        "deal.pipeline": "[PIPELINE]",
+        "deal.stage": "[ORDERED STAGE]"
+      },
+      "actions": [
+        {
+          "type": "delay",
+          "minutes": 1
+        },
+        {
+          "type": "branch",
+          "name": "already customer?",
+          "branches": [
+            {
+              "if": "contact lifecycle is customer or returning customer",
+              "actions": [
+                {
+                  "type": "end"
+                }
+              ]
+            },
+            {
+              "if": "contact lifecycle is not customer or returning customer",
+              "actions": [
+                {
+                  "type": "delay",
+                  "minutes": 2
+                },
+                {
+                  "type": "branch",
+                  "name": "contact lifecycle stage",
+                  "branches": [
+                    {
+                      "if": {
+                        "associated_contacts.lifecycle_stage": "is unknown"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "marketing_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_accepted_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "associated_contacts.lifecycle_stage": "is lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "marketing_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_accepted_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "associated_contacts.lifecycle_stage": "is marketing_qualified_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_accepted_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "associated_contacts.lifecycle_stage": "is sales_accepted_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "associated_contacts.lifecycle_stage": "is sales_qualified_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_contacts",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": "none met",
+                      "actions": [
+                        {
+                          "type": "end"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ordered stage: company to Customer",
+      "objectType": "deal",
+      "reEnroll": false,
+      "purpose": "Step the associated company up to Customer when a deal is ordered.",
+      "trigger": {
+        "deal.pipeline": "[PIPELINE]",
+        "deal.stage": "[ORDERED STAGE]"
+      },
+      "actions": [
+        {
+          "type": "delay",
+          "minutes": 3
+        },
+        {
+          "type": "branch",
+          "name": "already customer?",
+          "branches": [
+            {
+              "if": "company lifecycle is customer",
+              "actions": [
+                {
+                  "type": "end"
+                }
+              ]
+            },
+            {
+              "if": "company lifecycle is not customer or returning customer",
+              "actions": [
+                {
+                  "type": "branch",
+                  "name": "company lifecycle stage",
+                  "branches": [
+                    {
+                      "if": {
+                        "associated_companies.lifecycle_stage": "is unknown"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "marketing_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "sales_accepted_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "associated_companies.lifecycle_stage": "is lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "marketing_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "sales_accepted_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "associated_companies.lifecycle_stage": "is marketing_qualified_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "sales_accepted_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "associated_companies.lifecycle_stage": "is sales_accepted_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "sales_qualified_lead"
+                        },
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "associated_companies.lifecycle_stage": "is sales_qualified_lead"
+                      },
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "associated_companies",
+                          "property": "lifecycle_stage",
+                          "value": "customer"
+                        }
+                      ]
+                    },
+                    {
+                      "if": "none met",
+                      "actions": [
+                        {
+                          "type": "end"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Deal move to Lost",
+      "objectType": "deal",
+      "reEnroll": false,
+      "purpose": "Move deals to Lost once a lost reason is chosen; one special reason goes to a separate holding stage.",
+      "trigger": {
+        "deal.pipeline": "[PIPELINE]",
+        "deal.stage": [
+          "[DRAFT]",
+          "[NEGOTIATION]",
+          "[RFQ]",
+          "[PRICE SEEN]",
+          "[QUOTED]"
+        ],
+        "deal.lost_reason": "is known"
+      },
+      "actions": [
+        {
+          "type": "branch",
+          "name": "special lost reason?",
+          "branches": [
+            {
+              "if": {
+                "deal.lost_reason": "is [SPECIAL REASON]"
+              },
+              "actions": [
+                {
+                  "type": "set_property",
+                  "target": "deal",
+                  "property": "pipeline_and_stage",
+                  "value": "[HOLDING STAGE]"
+                },
+                {
+                  "type": "end"
+                }
+              ]
+            },
+            {
+              "if": "none met",
+              "actions": [
+                {
+                  "type": "set_property",
+                  "target": "deal",
+                  "property": "pipeline_and_stage",
+                  "value": "[LOST STAGE]"
+                },
+                {
+                  "type": "end"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Draft timestamp",
+      "objectType": "deal",
+      "reEnroll": false,
+      "purpose": "Stamp the date a deal enters Draft.",
+      "trigger": {
+        "deal.pipeline": "[PIPELINE]",
+        "deal.stage": "[DRAFT STAGE]"
+      },
+      "actions": [
+        {
+          "type": "set_property",
+          "target": "deal",
+          "property": "[TURNED DRAFT DATE PROPERTY]",
+          "value": "date this action was executed"
+        },
+        {
+          "type": "end"
+        }
+      ]
+    },
+    {
+      "name": "Copy deal technology to contact",
+      "objectType": "contact",
+      "reEnroll": true,
+      "purpose": "Keep the contact's tech interest in line with their latest deal.",
+      "trigger": {
+        "contact has associated deal where": "technology is known"
+      },
+      "actions": [
+        {
+          "type": "delay",
+          "minutes": 2
+        },
+        {
+          "type": "set_property",
+          "target": "contact",
+          "property": "[TECH INTEREST PROPERTY]",
+          "value": "technology from most recently associated deal"
+        },
+        {
+          "type": "end"
+        }
+      ]
+    },
+    {
+      "name": "Segmented content email",
+      "objectType": "contact",
+      "reEnroll": false,
+      "purpose": "Send a segmented content email to cold contacts who are not in an active sales sequence.",
+      "trigger": {
+        "last_contacted": "more than 20 days ago",
+        "now_in_sequence": "is not true or is empty",
+        "further audience conditions": "[ADD YOURS]"
+      },
+      "actions": [
+        {
+          "type": "delay_until",
+          "date": "[SEND DATE AND TIME]"
+        },
+        {
+          "type": "branch",
+          "name": "delay status",
+          "branches": [
+            {
+              "if": "on assigned date",
+              "actions": [
+                {
+                  "type": "set_marketing_contact_status",
+                  "value": "marketing contact"
+                },
+                {
+                  "type": "branch",
+                  "name": "tech interest",
+                  "branches": [
+                    {
+                      "if": {
+                        "[TECH INTEREST PROPERTY]": "is [TOPIC A]"
+                      },
+                      "actions": [
+                        {
+                          "type": "send_email",
+                          "email": "[EMAIL A]"
+                        },
+                        {
+                          "type": "end"
+                        }
+                      ]
+                    },
+                    {
+                      "if": {
+                        "[TECH INTEREST PROPERTY]": "is [TOPIC B]"
+                      },
+                      "actions": [
+                        {
+                          "type": "send_email",
+                          "email": "[EMAIL B]"
+                        },
+                        {
+                          "type": "end"
+                        }
+                      ]
+                    },
+                    {
+                      "if": "other",
+                      "actions": [
+                        {
+                          "type": "go_to",
+                          "step": "send [EMAIL A]"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "if": "after assigned date",
+              "actions": [
+                {
+                  "type": "end"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Call-back form routing",
+      "objectType": "contact",
+      "reEnroll": false,
+      "purpose": "Tag new inbound call-back requests and give them an owner.",
+      "trigger": {
+        "form submitted": "[CALL BACK FORM]"
+      },
+      "actions": [
+        {
+          "type": "branch",
+          "name": "known?",
+          "branches": [
+            {
+              "if": "existing company and contact",
+              "actions": [
+                {
+                  "type": "end"
+                }
+              ]
+            },
+            {
+              "if": "new lead",
+              "actions": [
+                {
+                  "type": "set_property",
+                  "target": "contact",
+                  "property": "marketing_lead",
+                  "value": "Organic"
+                },
+                {
+                  "type": "set_property",
+                  "target": "contact",
+                  "property": "contact_owner",
+                  "value": "[OWNER]"
+                },
+                {
+                  "type": "end"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Campaign form: owner and follow-up task",
+      "objectType": "contact",
+      "reEnroll": false,
+      "purpose": "Route campaign form leads: assign an owner when missing and create a follow-up task.",
+      "trigger": {
+        "form submitted": "[CAMPAIGN FORM]"
+      },
+      "actions": [
+        {
+          "type": "branch",
+          "name": "owner known?",
+          "branches": [
+            {
+              "if": "contact or company owner is known",
+              "actions": [
+                {
+                  "type": "create_task",
+                  "title": "[TASK TITLE]",
+                  "assign_to": "contact owner"
+                },
+                {
+                  "type": "end"
+                }
+              ]
+            },
+            {
+              "if": "none met",
+              "actions": [
+                {
+                  "type": "branch",
+                  "name": "contact owner?",
+                  "branches": [
+                    {
+                      "if": "contact owner is known",
+                      "actions": [
+                        {
+                          "type": "end"
+                        }
+                      ]
+                    },
+                    {
+                      "if": "none met",
+                      "actions": [
+                        {
+                          "type": "set_property",
+                          "target": "contact",
+                          "property": "contact_owner",
+                          "value": "[DEFAULT OWNER]"
+                        },
+                        {
+                          "type": "delay",
+                          "minutes": 1
+                        },
+                        {
+                          "type": "create_task",
+                          "title": "[TASK TITLE]",
+                          "assign_to": "contact owner"
+                        },
+                        {
+                          "type": "end"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

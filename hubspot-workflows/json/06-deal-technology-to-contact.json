@@ -1,0 +1,25 @@
+{
+  "_note": "Generic, anonymised description of a HubSpot workflow. Not an importable HubSpot export. Replace every [PLACEHOLDER].",
+  "name": "Copy deal technology to contact",
+  "objectType": "contact",
+  "reEnroll": true,
+  "purpose": "Keep the contact's tech interest in line with their latest deal.",
+  "trigger": {
+    "contact has associated deal where": "technology is known"
+  },
+  "actions": [
+    {
+      "type": "delay",
+      "minutes": 2
+    },
+    {
+      "type": "set_property",
+      "target": "contact",
+      "property": "[TECH INTEREST PROPERTY]",
+      "value": "technology from most recently associated deal"
+    },
+    {
+      "type": "end"
+    }
+  ]
+}

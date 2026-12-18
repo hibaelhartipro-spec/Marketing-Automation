@@ -126,6 +126,13 @@ flowchart TD
 - **Reasoning:** the wait lets the owner assignment save before the task refers to it, and the default owner means a lead without an owner is not left unassigned.
 - **Outcome:** leads with no owner get a default owner and a task, and leads that already have an owner get a task assigned to them, with no manual triage.
 
+## Blueprint files
+
+- [`hubspot-workflows.blueprint.json`](hubspot-workflows.blueprint.json): all nine workflows in one file.
+- [`json/`](json/): the same workflows, one file each.
+
+Every pipeline, stage, form, email, owner and property is a `[PLACEHOLDER]` to replace with your own. HubSpot has no import for workflows, so these are a structured description to rebuild from, not files you can import.
+
 ## Tools
 
 HubSpot workflows (contact, company and deal-based) with branches, delays, edit-record actions, task creation and email sends.

@@ -2,6 +2,8 @@
 
 Five automation workflows I built for paid marketing: three AI-assisted Google Ads workflows for reporting, monitoring and optimisation, and two Make scenarios that automate daily campaign reporting. They remove repetitive manual work and keep a human in control of every decision.
 
+**See the workflows in action:** [hiba-marketingautomations.netlify.app](https://hiba-marketingautomations.netlify.app/)
+
 These are simplified overviews. The real setups contain company and client-specific settings, accounts and data, so those are left out. What you see here is the purpose, the flow, the tools and the design thinking.
 
 ## AI-assisted Google Ads workflows

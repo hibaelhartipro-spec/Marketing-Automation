@@ -1,10 +1,10 @@
-# Paid Ads Automation Workflows
+# Marketing Automation Workflows
 
-Three AI-assisted workflows I built to run Google Ads reporting, monitoring and optimisation for a B2B company. They take the manual work out of the monthly report, the daily "is anything broken?" check and the optimisation cycle, and keep a human in control of every change.
+Five automation workflows I built for paid marketing: three AI-assisted Google Ads workflows for reporting, monitoring and optimisation, and two Make scenarios that automate daily campaign reporting. They remove repetitive manual work and keep a human in control of every decision.
 
-This is a simplified overview. The real setups contain company-specific settings, data and logic, so those are left out. What you see here is the purpose, the flow, the tools and the design thinking.
+These are simplified overviews. The real setups contain company and client-specific settings, accounts and data, so those are left out. What you see here is the purpose, the flow, the tools and the design thinking.
 
-## The three workflows
+## AI-assisted Google Ads workflows
 
 | Workflow | When it runs | What it does | Output |
 |---|---|---|---|
@@ -12,7 +12,14 @@ This is a simplified overview. The real setups contain company-specific settings
 | [2. Monthly monitoring check-up](workflows/02-monthly-monitoring-checkup.md) | Monthly | Joins ad spend with CRM lead quality, per campaign | A verified Google Sheet report |
 | [3. Daily anomaly check](workflows/03-daily-anomaly-check.md) | Every morning, unattended | Spots delivery problems, investigates the cause, proposes a fix | A Slack message and a log entry |
 
-## How they fit together
+## Make scenarios for daily campaign reporting
+
+| Workflow | When it runs | What it does | Output |
+|---|---|---|---|
+| [4. App campaign delivery report](workflows/04-app-campaign-delivery-report-to-slack.md) | Scheduled, reports on yesterday | Pulls app install results, logs them in the tracking sheet and summarises delivery | A formatted Slack message |
+| [5. Meta and attribution data to Sheets](workflows/05-meta-and-attribution-daily-to-sheets.md) | Daily | Combines Meta Ads spend with attribution results for iOS and Android | One row per day in a Google Sheet |
+
+## How the Google Ads workflows fit together
 
 ```mermaid
 flowchart LR
@@ -32,7 +39,7 @@ flowchart LR
 
 ## Tools
 
-Claude (custom skills and scheduled tasks), Google Ads and Google Analytics 4 via a read-only analytics connector, Google Tag Manager, HubSpot CRM, Google Sheets and Drive, Slack, and Gmail as a fallback.
+Make, Claude (custom skills and scheduled tasks), Meta Ads, a mobile attribution platform, Google Ads and Google Analytics 4 via a read-only analytics connector, Google Tag Manager, HubSpot CRM, Google Sheets and Drive, Slack, and Gmail as a fallback.
 
 ## About
 

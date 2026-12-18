@@ -44,4 +44,4 @@ Make, a mobile attribution platform (API report), Google Sheets, Slack.
 - The client team gets the same view of delivery and quality every day.
 <!-- Add a real result here if you can share one, e.g. minutes saved per day -->
 
-> Simplified overview. The scenario export is not included because it contains client-specific accounts, IDs and settings.
+> The scenario export is in [`blueprints/app-campaign-delivery-report-to-slack.blueprint.json`](../blueprints/app-campaign-delivery-report-to-slack.blueprint.json). All accounts, IDs and tokens are replaced with `xxxx`, so it shows the structure but can't run until you connect your own accounts and remap the fields.

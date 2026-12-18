@@ -43,4 +43,4 @@ Make, Meta Ads (Marketing API insights), a mobile attribution platform (API repo
 - The team can compare Meta-reported results with attribution-platform results without any manual export.
 <!-- Add a real result here if you can share one, e.g. hours saved per week -->
 
-> Simplified overview. The scenario export is not included because it contains client-specific accounts, IDs and settings.
+> The scenario export is in [`blueprints/meta-and-attribution-daily-to-sheets.blueprint.json`](../blueprints/meta-and-attribution-daily-to-sheets.blueprint.json). All accounts, IDs and tokens are replaced with `xxxx`, so it shows the structure but can't run until you connect your own accounts and remap the fields.

@@ -1,0 +1,422 @@
+{
+  "name": "[COMPANY] | 3 Alerts on [TOPIC] posts",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "7702af0a-85e7-467f-b78f-47e66db7c03e",
+      "name": "Weekdays 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Capture a LinkedIn post for a comment draft",
+        "formDescription": "Paste a post [EXEC NAME] should comment on. A draft comment lands in Slack.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Author name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Post URL",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Post text",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "187c39aa-b86a-4e93-be9f-50aa3064e6a4",
+      "name": "Manual Capture Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        520
+      ],
+      "webhookId": "f0dcc967-5c73-4a96-b8ce-a86fc3e6ed01"
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Config"
+        },
+        "options": {}
+      },
+      "id": "00d02d4d-8c91-41fb-ba25-5cbf022fd9cb",
+      "name": "Get Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        260,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const DEFAULTS = {\"model\": \"claude-sonnet-5-5\", \"hub_url\": \"https://www.example.com/resources/\", \"cta_url\": \"https://www.example.com/[CTA-PAGE]/\", \"promo_link\": \"https://www.example.com/[PROMO-PAGE]/\", \"sheet_url\": \"\", \"excluded_url_patterns\": \"[pattern-1],[pattern-2],[pattern-3]\", \"facts\": \"- [COMPANY] is [ONE-LINE DESCRIPTION OF WHAT THE COMPANY DOES AND FOR WHOM].\n- [PRODUCT]: [WHAT IT DOES, IN 1-2 LINES].\n- [ANY LIMITS ON AVAILABILITY, E.G. PILOT OR WAITLIST].\n- [CTA PAGE, E.G. WHERE READERS CAN REQUEST A QUOTE OR BOOK A DEMO]: https://www.example.com/[CTA-PAGE]/\n- Specific claims (prices, numbers, results) may only be used if they appear in the source text you were given.\", \"company_voice\": \"[DESCRIBE YOUR BRAND VOICE, E.G. clear, practical, no hype, no buzzwords. Short paragraphs, one idea per post. Concrete details instead of adjectives. Speak as 'we' for [COMPANY]. No emojis.]\", \"image_style\": \"[DESCRIBE THE VISUAL STYLE FOR IMAGE PROMPTS: colours, mood, subject, lighting, amount of empty space]\", \"voice\": \"- [LENGTH AND LINE FORMAT, E.G. one sentence per line, 60-150 words]\n- [HOW POSTS OPEN, E.G. a question or a bold statement]\n- [HOW POINTS ARE PROVEN, E.G. concrete details instead of adjectives]\n- [STANCE AND POSITIONING]\n- [HOW POSTS END]\n- No hashtags, no links in the post body, no emojis.\n- [HOW OFTEN AND WHERE TO MENTION THE COMPANY OR PRODUCT]\n- [PERSONAL STYLE NOTES, E.G. never add slang or typos the person does not use]\", \"beliefs\": \"- [POSITION 1 THE EXECUTIVE HAS TAKEN PUBLICLY]\n- [POSITION 2]\n- [POSITION 3]\n([WHERE THESE COME FROM, E.G. paraphrased from public posts. [EXEC NAME] should confirm or edit this list.])\", \"exec_weekly_note\": \"\"};\n\n// Rows from the Config tab: columns key | value | notes. Any key with a value overrides the default.\nconst rows = $input.all().map(i => i.json || {});\nconst cfg = {};\nfor (const r of rows) {\n  const k = r.key !== undefined ? r.key : r.Key;\n  const v = r.value !== undefined ? r.value : r.Value;\n  if (k && v !== undefined && String(v).trim() !== '') cfg[String(k).trim()] = String(v);\n}\nreturn [{ json: { ...DEFAULTS, ...cfg } }];\n"
+      },
+      "id": "96e577a0-9c6c-431b-afc9-47125591f7d5",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Alerts"
+        },
+        "options": {}
+      },
+      "id": "91e70e0b-9c09-45a1-9b52-1b264603edd3",
+      "name": "Get Alerts Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        740,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cfg = $('Build Config').first().json;\nconst rows = $input.all().map(i => i.json || {});\n\nconst norm = u => String(u || '').split('#')[0].split('?')[0].replace(/\\/+$/, '').toLowerCase();\nconst textOf = r => (Array.isArray(r && r.content) ? r.content.filter(b => b.type === 'text').map(b => b.text).join('\\n') : '');\nconst parseJson = t => {\n  const s = t.indexOf('{'); const e = t.lastIndexOf('}');\n  if (s < 0 || e <= s) return null;\n  try { return JSON.parse(t.slice(s, e + 1)); } catch (err) { return null; }\n};\nconst isoWeek = d => {\n  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));\n  const day = t.getUTCDay() || 7;\n  t.setUTCDate(t.getUTCDate() + 4 - day);\n  const y = t.getUTCFullYear();\n  const w = Math.ceil((((t - Date.UTC(y, 0, 1)) / 86400000) + 1) / 7);\n  return y + '-W' + String(w).padStart(2, '0');\n};\nconst addDays = (d, n) => new Date(d.getTime() + n * 86400000);\nconst ymd = d => d.toISOString().slice(0, 10);\nconst withUtm = (u, medium, campaign) => u + (u.includes('?') ? '&' : '?') + 'utm_source=linkedin&utm_medium=' + medium + '&utm_campaign=' + campaign;\n\nconst today = new Date().toISOString().slice(0, 10);\nconst existing = rows.map(r => norm(r['Post URL'])).filter(Boolean);\nconst last = rows.map(r => r['Comment draft']).filter(Boolean).slice(-10);\nlet form = null;\ntry { form = $('Manual Capture Form').first().json; } catch (e) { form = null; }\nconst manual = !!(form && form['Post URL']);\n\nconst system = `You draft LinkedIn comments for [EXEC NAME], [EXEC TITLE] of [COMPANY]. A human reviews every comment before it is posted.\n\nFACTS\n${cfg.facts}\n\nVOICE\n${cfg.voice}\n\nCOMMENT RULES\n1. If the post is not about [YOUR INDUSTRY TOPICS], decision = \"skip\" with a short reason.\n2. Otherwise write a 2-4 sentence comment (max 70 words): address the author by name, respond to their specific point, add one concrete insight from [YOUR PERSPECTIVE], or a respectful pushback.\n3. LINK RULE: add one sentence about [PRODUCT] plus {LINK} only if the post touches [TOPICS THAT JUSTIFY MENTIONING THE PRODUCT]. Otherwise no product mention and no link (link_included = false).\n4. The link sentence must be in different words every time and must not repeat the wording or opening of any comment in LAST_COMMENTS. [Mention any availability limits, e.g. pilot or waitlist; never imply open availability.]\n5. No flattery, no emojis, no hashtags. Never invent facts about [COMPANY].\n6. Return JSON only.\n\nLAST_COMMENTS\n${last.length ? last.map((c, i) => (i + 1) + '. ' + c).join('\\n') : '(none)'}`;\n\nconst shape = `Return only this JSON:\n{\"items\":[{\"author\":\"\",\"post_url\":\"\",\"summary\":\"1-2 sentences\",\"decision\":\"comment|skip\",\"reason\":\"\",\"link_included\":true,\"comment\":\"\"}]}`;\n\nlet user, tools;\nif (manual) {\n  user = `Author: ${form['Author name'] || ''}\nPost URL: ${form['Post URL']}\nPost text:\n<post>\n${form['Post text'] || ''}\n</post>\n\nApply the comment rules to this one post. Return exactly one item.\n${shape}`;\n} else {\n  user = `Today is ${today}.\nTASK: Find LinkedIn posts from the last 3 days that mention or discuss [TOPIC] (also: [RELATED KEYWORDS]). Use web search limited to linkedin.com. Consider up to 6 posts. For each post, apply the comment rules and write a draft comment as [EXEC NAME]. Only include posts whose URL you actually found in the search results.\n${shape}`;\n  tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5, allowed_domains: ['linkedin.com'] }];\n}\nconst claudeRequest = { model: cfg.model, max_tokens: 4000, system, messages: [{ role: 'user', content: user }] };\nif (tools) claudeRequest.tools = tools;\nreturn [{ json: { mode: manual ? 'manual' : 'search', form: manual ? form : null, existing, claudeRequest } }];\n"
+      },
+      "id": "3f411c66-2d93-4fd7-a8f1-1f6eaa3abde1",
+      "name": "Prep Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claudeRequest) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "5ef88522-0729-4e18-9065-6b4f25dc1e46",
+      "name": "Claude: Search and Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1220,
+        400
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Anthropic API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cfg = $('Build Config').first().json;\nconst prep = $('Prep Request').first().json;\n\nconst norm = u => String(u || '').split('#')[0].split('?')[0].replace(/\\/+$/, '').toLowerCase();\nconst textOf = r => (Array.isArray(r && r.content) ? r.content.filter(b => b.type === 'text').map(b => b.text).join('\\n') : '');\nconst parseJson = t => {\n  const s = t.indexOf('{'); const e = t.lastIndexOf('}');\n  if (s < 0 || e <= s) return null;\n  try { return JSON.parse(t.slice(s, e + 1)); } catch (err) { return null; }\n};\nconst isoWeek = d => {\n  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));\n  const day = t.getUTCDay() || 7;\n  t.setUTCDate(t.getUTCDate() + 4 - day);\n  const y = t.getUTCFullYear();\n  const w = Math.ceil((((t - Date.UTC(y, 0, 1)) / 86400000) + 1) / 7);\n  return y + '-W' + String(w).padStart(2, '0');\n};\nconst addDays = (d, n) => new Date(d.getTime() + n * 86400000);\nconst ymd = d => d.toISOString().slice(0, 10);\nconst withUtm = (u, medium, campaign) => u + (u.includes('?') ? '&' : '?') + 'utm_source=linkedin&utm_medium=' + medium + '&utm_campaign=' + campaign;\n\nconst r = $input.first().json;\nconst blocks = Array.isArray(r.content) ? r.content : [];\nconst results = blocks.filter(b => b.type === 'web_search_tool_result')\n  .flatMap(b => (Array.isArray(b.content) ? b.content : [])).filter(x => x && x.url);\nconst resultUrls = new Set(results.map(x => norm(x.url)));\nconst parsed = parseJson(textOf(r));\nlet items = parsed && Array.isArray(parsed.items) ? parsed.items : [];\n\nif (prep.mode === 'manual') {\n  items = items.slice(0, 1).map(x => ({ ...x, post_url: prep.form['Post URL'], author: prep.form['Author name'] || x.author }));\n} else {\n  // search mode: keep only LinkedIn URLs that really appeared in the search results (guards against invented links)\n  items = items.filter(x => x.post_url && /linkedin\\.com\\//i.test(x.post_url) && resultUrls.has(norm(x.post_url)));\n}\nconst seen = new Set(prep.existing);\nconst fresh = [];\nfor (const x of items) {\n  const k = norm(x.post_url);\n  if (!k || seen.has(k)) continue;\n  seen.add(k);\n  fresh.push(x);\n}\nconst link = withUtm(cfg.promo_link, 'exec-comment', 'campaign-name');\nconst now = new Date().toISOString();\nreturn fresh.map(x => {\n  const isComment = x.decision === 'comment' && x.comment;\n  let comment = isComment ? String(x.comment) : '';\n  if (comment.includes('{LINK}')) comment = comment.split('{LINK}').join(link);\n  return { json: {\n    'Found': now, 'Author': x.author || '', 'Post URL': x.post_url, 'Post summary': x.summary || '',\n    'Decision': isComment ? 'comment' : 'skip', 'Reason': x.reason || '', 'Comment draft': comment,\n    'Link included': isComment && comment.includes(link) ? 'yes' : 'no',\n    'Status': isComment ? 'To review' : 'Skipped', 'Posted comment': '', 'Source': prep.mode === 'manual' ? 'manual' : 'search'\n  } };\n});\n"
+      },
+      "id": "ad30fd99-861b-49a2-bd52-7191e624f390",
+      "name": "Parse Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Alerts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "ff7fe82f-db50-4d96-b1d3-0e9777d03ac9",
+      "name": "Append to Alerts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1700,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rows = $('Parse Alerts').all().map(i => i.json).filter(r => r['Decision'] === 'comment');\nif (!rows.length) return [];\nconst cfg = $('Build Config').first().json;\nconst blocks = rows.map(r => `*${r['Author'] || 'Unknown author'}* · <${r['Post URL']}|open post>\\n> ${r['Post summary']}\\n*Draft comment:*\\n${r['Comment draft']}`);\nconst sheet = cfg.sheet_url ? `\\nAlerts tab: ${cfg.sheet_url}` : '';\nreturn [{ json: { text: `*${rows.length} [TOPIC] post${rows.length > 1 ? 's' : ''} worth a comment*\\nEdit the draft in your own words and post it from your profile.\\n\\n${blocks.join('\\n\\n---\\n\\n')}\\n${sheet}` } }];\n"
+      },
+      "id": "9c741ef1-9c53-4944-ab5a-7d610ae502fd",
+      "name": "Build Slack Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SLACK_CHANNEL_ID"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {},
+        "resource": "message",
+        "operation": "post"
+      },
+      "id": "e9aa169b-5772-4d7d-8087-db5b6e2e7588",
+      "name": "Slack: Comment Opportunities",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2180,
+        400
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Alerts: posts mentioning [TOPIC]\nTwo ways in: (1) every weekday Claude searches LinkedIn through web search, (2) the **Manual Capture Form** (paste author, URL, post text) for posts you spot yourself.\nEach relevant post gets a draft comment in [EXEC NAME]'s voice. Skipped posts are logged so they are not checked twice. Relevant ones go to Slack and the **Alerts** tab.\n\n**Heads-up:** web search coverage of LinkedIn is limited. If the daily search finds little, rely on the form or add a monitoring tool / Google Alerts RSS later.\n\n**Before activating:** replace `YOUR_SHEET_ID` and `YOUR_SLACK_CHANNEL_ID`, connect credentials, run the form once with a real post.",
+        "height": 270,
+        "width": 620
+      },
+      "id": "e355172a-e47f-4e7a-9f77-71a1f6de9b17",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Get Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Get Alerts Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Alerts Rows": {
+      "main": [
+        [
+          {
+            "node": "Prep Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Request": {
+      "main": [
+        [
+          {
+            "node": "Claude: Search and Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Search and Draft": {
+      "main": [
+        [
+          {
+            "node": "Parse Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Alerts": {
+      "main": [
+        [
+          {
+            "node": "Append to Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Alerts": {
+      "main": [
+        [
+          {
+            "node": "Build Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack Message": {
+      "main": [
+        [
+          {
+            "node": "Slack: Comment Opportunities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekdays 08:00": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Capture Form": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

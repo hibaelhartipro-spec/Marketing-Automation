@@ -1,0 +1,378 @@
+{
+  "name": "[COMPANY] | 2 [EXEC NAME] posts from web research",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "15 7 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "ee9be8c5-3356-4b84-992b-96efa426a6a6",
+      "name": "Every Monday 07:15",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Config"
+        },
+        "options": {}
+      },
+      "id": "71c7aad0-4682-476c-b543-5b7ded875ac3",
+      "name": "Get Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        240,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const DEFAULTS = {\"model\": \"claude-sonnet-5-5\", \"hub_url\": \"https://www.example.com/resources/\", \"cta_url\": \"https://www.example.com/[CTA-PAGE]/\", \"promo_link\": \"https://www.example.com/[PROMO-PAGE]/\", \"sheet_url\": \"\", \"excluded_url_patterns\": \"[pattern-1],[pattern-2],[pattern-3]\", \"facts\": \"- [COMPANY] is [ONE-LINE DESCRIPTION OF WHAT THE COMPANY DOES AND FOR WHOM].\n- [PRODUCT]: [WHAT IT DOES, IN 1-2 LINES].\n- [ANY LIMITS ON AVAILABILITY, E.G. PILOT OR WAITLIST].\n- [CTA PAGE, E.G. WHERE READERS CAN REQUEST A QUOTE OR BOOK A DEMO]: https://www.example.com/[CTA-PAGE]/\n- Specific claims (prices, numbers, results) may only be used if they appear in the source text you were given.\", \"company_voice\": \"[DESCRIBE YOUR BRAND VOICE, E.G. clear, practical, no hype, no buzzwords. Short paragraphs, one idea per post. Concrete details instead of adjectives. Speak as 'we' for [COMPANY]. No emojis.]\", \"image_style\": \"[DESCRIBE THE VISUAL STYLE FOR IMAGE PROMPTS: colours, mood, subject, lighting, amount of empty space]\", \"voice\": \"- [LENGTH AND LINE FORMAT, E.G. one sentence per line, 60-150 words]\n- [HOW POSTS OPEN, E.G. a question or a bold statement]\n- [HOW POINTS ARE PROVEN, E.G. concrete details instead of adjectives]\n- [STANCE AND POSITIONING]\n- [HOW POSTS END]\n- No hashtags, no links in the post body, no emojis.\n- [HOW OFTEN AND WHERE TO MENTION THE COMPANY OR PRODUCT]\n- [PERSONAL STYLE NOTES, E.G. never add slang or typos the person does not use]\", \"beliefs\": \"- [POSITION 1 THE EXECUTIVE HAS TAKEN PUBLICLY]\n- [POSITION 2]\n- [POSITION 3]\n([WHERE THESE COME FROM, E.G. paraphrased from public posts. [EXEC NAME] should confirm or edit this list.])\", \"exec_weekly_note\": \"\"};\n\n// Rows from the Config tab: columns key | value | notes. Any key with a value overrides the default.\nconst rows = $input.all().map(i => i.json || {});\nconst cfg = {};\nfor (const r of rows) {\n  const k = r.key !== undefined ? r.key : r.Key;\n  const v = r.value !== undefined ? r.value : r.Value;\n  if (k && v !== undefined && String(v).trim() !== '') cfg[String(k).trim()] = String(v);\n}\nreturn [{ json: { ...DEFAULTS, ...cfg } }];\n"
+      },
+      "id": "7c140b99-ef2a-4b71-86dc-431c8e503028",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "options": {}
+      },
+      "id": "5f80bf0b-964d-4e7d-b6e2-11f100002184",
+      "name": "Get Content Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        720,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cfg = $('Build Config').first().json;\nconst rows = $input.all().map(i => i.json || {});\nconst today = new Date().toISOString().slice(0, 10);\nconst recent = rows\n  .filter(r => String(r['Channel'] || '').toLowerCase().startsWith('executive'))\n  .slice(-8)\n  .map(r => String(r['Post content'] || '').split('\\n').filter(Boolean)[0] || '')\n  .map(s => s.slice(0, 120)).filter(Boolean);\n\nconst system = `You are drafting LinkedIn posts for [EXEC NAME], [EXEC TITLE] of [COMPANY]. You may use web search for research.\n\nFACTS ABOUT [COMPANY]\n${cfg.facts}\n\n[EXEC NAME]'S VOICE\n${cfg.voice}\n\n[EXEC NAME]'S KNOWN POSITIONS (paraphrased from his public posts; only take positions from this list)\n${cfg.beliefs}\n\n[EXEC NAME]'S NOTE FOR THIS WEEK (may be empty)\n${cfg.exec_weekly_note || '(none)'}\n\nRULES\n- Every factual claim about [TOPIC], its vendor or the market must come from a source you found with web search. Leave out claims you cannot source.\n- Facts about [COMPANY] come only from the FACTS block or from pages you found on example.com.\n- Do not invent customers, numbers, results or personal anecdotes for [EXEC NAME]. Do not write that [EXEC NAME] tested or built something unless it is in his note.\n- [Add any availability limits for the product here. Never imply open availability.]\n- No hashtags, no emojis, no links in the post body. The link goes into first_comment as {LINK}.\n- Do not repeat these recent posts: ${recent.join(' | ') || '(none)'}\n- Return JSON only.`;\n\nconst jsonShape = `Return only this JSON:\n{\"research_summary\":\"3-5 sentences\",\"posts\":[{\"angle\":\"\",\"post_text\":\"\",\"first_comment\":\"\",\"claims\":[{\"claim\":\"\",\"source_url\":\"\"}]}]}`;\n\nconst topicUser = `Today is ${today}.\nTASK: [TOPIC] research and 2 post drafts.\n1. Use web search to find what [TOPIC] is, who it is for, and what practitioners, analysts and [YOUR AUDIENCE] are saying about it. Prefer the last 30 days and use at least 3 different sources, including the official announcement.\n2. Write 2 LinkedIn post drafts for [EXEC NAME] (60 to 150 words each). Each takes a different angle: [ANGLE 1], [ANGLE 2], [ANGLE 3], or a reaction to a specific point from the research. Each must rest on a concrete point from your research.\n3. first_comment: 1 to 2 sentences that introduce the page we promote and include {LINK}. [Mention any availability limits here.]\n${jsonShape}`;\n\nconst productUser = `Today is ${today}.\nTASK: [PRODUCT] capabilities research and 2 post drafts.\n1. Use web search (limited to example.com) to learn what [PRODUCT] can do: [LIST WHAT TO LEARN, E.G. capabilities, workflows, integrations].\n2. Write 2 LinkedIn post drafts for [EXEC NAME] (60 to 150 words each), each about ONE concrete capability, explained with a specific example from the pages. Use only facts you found on the pages. Figures the pages label as illustrative must be described as examples.\n3. first_comment: 1 to 2 sentences that introduce the page we promote and include {LINK}.\n${jsonShape}`;\n\nconst base = { model: cfg.model, max_tokens: 6000, system };\nreturn [\n  { json: { branch: 'topic', claudeRequest: { ...base, messages: [{ role: 'user', content: topicUser }],\n      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6 }] } } },\n  { json: { branch: 'product', claudeRequest: { ...base, messages: [{ role: 'user', content: productUser }],\n      tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6, allowed_domains: ['example.com'] }] } } },\n];\n"
+      },
+      "id": "64fee156-c2cd-4bbe-a681-1b89bc2b37e4",
+      "name": "Build Requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claudeRequest) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "150b16af-d2f7-4fc1-a465-7618b16cebbb",
+      "name": "Claude: Research and Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Anthropic API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cfg = $('Build Config').first().json;\nconst reqs = $('Build Requests').all().map(i => i.json);\n\nconst norm = u => String(u || '').split('#')[0].split('?')[0].replace(/\\/+$/, '').toLowerCase();\nconst textOf = r => (Array.isArray(r && r.content) ? r.content.filter(b => b.type === 'text').map(b => b.text).join('\\n') : '');\nconst parseJson = t => {\n  const s = t.indexOf('{'); const e = t.lastIndexOf('}');\n  if (s < 0 || e <= s) return null;\n  try { return JSON.parse(t.slice(s, e + 1)); } catch (err) { return null; }\n};\nconst isoWeek = d => {\n  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));\n  const day = t.getUTCDay() || 7;\n  t.setUTCDate(t.getUTCDate() + 4 - day);\n  const y = t.getUTCFullYear();\n  const w = Math.ceil((((t - Date.UTC(y, 0, 1)) / 86400000) + 1) / 7);\n  return y + '-W' + String(w).padStart(2, '0');\n};\nconst addDays = (d, n) => new Date(d.getTime() + n * 86400000);\nconst ymd = d => d.toISOString().slice(0, 10);\nconst withUtm = (u, medium, campaign) => u + (u.includes('?') ? '&' : '?') + 'utm_source=linkedin&utm_medium=' + medium + '&utm_campaign=' + campaign;\n\nconst now = new Date();\nconst week = isoWeek(now);\nconst dates = { product: ymd(addDays(now, 1)), topic: ymd(addDays(now, 3)) }; // Tuesday and Thursday when run on Monday\nconst out = [];\n$input.all().forEach((it, i) => {\n  const req = reqs[i];\n  if (!req) return;\n  const branch = req.branch;\n  const blocks = Array.isArray(it.json.content) ? it.json.content : [];\n  const results = blocks.filter(b => b.type === 'web_search_tool_result')\n    .flatMap(b => (Array.isArray(b.content) ? b.content : [])).filter(x => x && x.url);\n  const resultUrls = new Set(results.map(x => norm(x.url)));\n  const cited = [];\n  for (const b of blocks) {\n    if (b.type === 'text' && Array.isArray(b.citations)) {\n      for (const c of b.citations) if (c.url) cited.push({ url: c.url, title: c.title || c.url });\n    }\n  }\n  const seen = new Set();\n  const sourceList = [];\n  for (const s of [...cited, ...results.map(r => ({ url: r.url, title: r.title || r.url }))]) {\n    const k = norm(s.url);\n    if (seen.has(k)) continue;\n    seen.add(k);\n    sourceList.push(s.title + ' - ' + s.url);\n    if (sourceList.length >= 10) break;\n  }\n  const text = textOf(it.json);\n  const parsed = parseJson(text);\n  const contentType = branch === 'topic' ? '[TOPIC] (web research)' : '[PRODUCT] capabilities (web research)';\n  const link = withUtm(cfg.promo_link, 'exec-post', 'campaign-name');\n  if (!parsed || !Array.isArray(parsed.posts) || parsed.posts.length === 0) {\n    out.push({ json: {\n      'Week': week, 'Channel': 'Executive (LinkedIn profile)', 'Content type': contentType, 'Suggested date': dates[branch],\n      'Technology / Topic': '', 'Post content': '', 'Hashtags': '', 'Link used': link, 'CTA link': '', 'Image prompt (Canva)': '',\n      'First comment': '', 'Sources': sourceList.join('\\n'),\n      'Notes': 'PARSE ERROR, check the raw answer: ' + text.slice(0, 300), 'Status': 'Needs check', 'Posted URL': '', 'Created': now.toISOString()\n    } });\n    return;\n  }\n  parsed.posts.slice(0, 2).forEach((p, n) => {\n    const claims = Array.isArray(p.claims) ? p.claims : [];\n    const unverified = claims.filter(c => c.source_url && !resultUrls.has(norm(c.source_url))).length;\n    const noSources = results.length === 0;\n    const notes = ['Option ' + (n + 1) + ' of 2.'];\n    if (parsed.research_summary) notes.push('Research: ' + parsed.research_summary);\n    if (noSources) notes.push('WARNING: no web search results were returned, check every claim.');\n    if (unverified) notes.push('WARNING: ' + unverified + ' claim source(s) were not in the search results.');\n    const fc = String(p.first_comment || '').replace('{LINK}', link);\n    out.push({ json: {\n      'Week': week, 'Channel': 'Executive (LinkedIn profile)', 'Content type': contentType, 'Suggested date': dates[branch],\n      'Technology / Topic': p.angle || '', 'Post content': String(p.post_text || '').replace(/https?:\\/\\/\\S+/g, '').trim(),\n      'Hashtags': '', 'Link used': link, 'CTA link': '', 'Image prompt (Canva)': '',\n      'First comment': fc.includes(link) ? fc : (fc + ' ' + link).trim(),\n      'Sources': sourceList.join('\\n'), 'Notes': notes.join(' '),\n      'Status': 'Draft', 'Posted URL': '', 'Created': now.toISOString()\n    } });\n  });\n});\nreturn out;\n"
+      },
+      "id": "10416fcc-7fef-427b-91f0-0ff56495523b",
+      "name": "Parse Posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "15018213-b42c-4fb9-9523-b2b74d5baba2",
+      "name": "Append to Content",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1680,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rows = $('Parse Posts').all().map(i => i.json).filter(r => r['Post content']);\nif (!rows.length) return [];\nconst cfg = $('Build Config').first().json;\nconst lines = rows.map((r, i) => {\n  const firstLine = String(r['Post content']).split('\\n').filter(Boolean)[0].slice(0, 160);\n  const nSrc = String(r['Sources'] || '').split('\\n').filter(Boolean).length;\n  const warn = /WARNING/.test(r['Notes']) ? '  :warning: check sources' : '';\n  return `*${i + 1}. ${r['Suggested date']} · ${r['Content type']}*${warn}\\n> ${firstLine}\\n${nSrc} sources in the sheet`;\n});\nconst sheet = cfg.sheet_url ? `\\nContent sheet: ${cfg.sheet_url}` : '';\nreturn [{ json: { text: `*[EXEC NAME]: ${rows.length} draft options for this week*\\nPick one or two, make them yours, post from your profile, link in the first comment.\\n\\n${lines.join('\\n\\n')}\\n${sheet}` } }];\n"
+      },
+      "id": "ab9568c0-b989-412b-b8d5-e1b4bafd8d79",
+      "name": "Build Slack Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SLACK_CHANNEL_ID"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {},
+        "resource": "message",
+        "operation": "post"
+      },
+      "id": "2575f099-9f94-43c9-bf51-1bb562b58766",
+      "name": "Slack: [EXEC NAME] Drafts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2160,
+        300
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## [EXEC NAME] posts from web research\nEvery Monday two Claude calls run with web search: (1) latest on **[TOPIC]**, (2) **[PRODUCT] capabilities** from example.com. Each returns 2 post drafts. Rows go to the **Content** tab with the **Sources** that were searched and the promoted link in the first comment. Slack gets the list.\n\n**Before activating**\n1. Replace `YOUR_SHEET_ID` and `YOUR_SLACK_CHANNEL_ID`\n2. Credentials: Google Sheets, Slack, HTTP Header Auth (`x-api-key` = Anthropic API key)\n3. Web search must be enabled for your organization in the Anthropic Console\n4. [EXEC NAME] can add a line in the Config tab (`exec_weekly_note`) to steer the week",
+        "height": 250,
+        "width": 560
+      },
+      "id": "cb038eb2-f4ca-4317-9aa4-8fc9767f1739",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 07:15": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Get Content Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Content Rows": {
+      "main": [
+        [
+          {
+            "node": "Build Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Requests": {
+      "main": [
+        [
+          {
+            "node": "Claude: Research and Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Research and Draft": {
+      "main": [
+        [
+          {
+            "node": "Parse Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Posts": {
+      "main": [
+        [
+          {
+            "node": "Append to Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Content": {
+      "main": [
+        [
+          {
+            "node": "Build Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack Message": {
+      "main": [
+        [
+          {
+            "node": "Slack: [EXEC NAME] Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

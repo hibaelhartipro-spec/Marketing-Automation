@@ -1,0 +1,487 @@
+{
+  "name": "[COMPANY] | 1 Company posts from resource hub",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "149bcc68-effa-4aac-9df8-4d2e78af825e",
+      "name": "Every Monday 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Config"
+        },
+        "options": {}
+      },
+      "id": "94f7997f-3674-47a5-861c-cc17a0d130dc",
+      "name": "Get Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        240,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const DEFAULTS = {\"model\": \"claude-sonnet-5-5\", \"hub_url\": \"https://www.example.com/resources/\", \"cta_url\": \"https://www.example.com/[CTA-PAGE]/\", \"promo_link\": \"https://www.example.com/[PROMO-PAGE]/\", \"sheet_url\": \"\", \"excluded_url_patterns\": \"[pattern-1],[pattern-2],[pattern-3]\", \"facts\": \"- [COMPANY] is [ONE-LINE DESCRIPTION OF WHAT THE COMPANY DOES AND FOR WHOM].\n- [PRODUCT]: [WHAT IT DOES, IN 1-2 LINES].\n- [ANY LIMITS ON AVAILABILITY, E.G. PILOT OR WAITLIST].\n- [CTA PAGE, E.G. WHERE READERS CAN REQUEST A QUOTE OR BOOK A DEMO]: https://www.example.com/[CTA-PAGE]/\n- Specific claims (prices, numbers, results) may only be used if they appear in the source text you were given.\", \"company_voice\": \"[DESCRIBE YOUR BRAND VOICE, E.G. clear, practical, no hype, no buzzwords. Short paragraphs, one idea per post. Concrete details instead of adjectives. Speak as 'we' for [COMPANY]. No emojis.]\", \"image_style\": \"[DESCRIBE THE VISUAL STYLE FOR IMAGE PROMPTS: colours, mood, subject, lighting, amount of empty space]\", \"voice\": \"- [LENGTH AND LINE FORMAT, E.G. one sentence per line, 60-150 words]\n- [HOW POSTS OPEN, E.G. a question or a bold statement]\n- [HOW POINTS ARE PROVEN, E.G. concrete details instead of adjectives]\n- [STANCE AND POSITIONING]\n- [HOW POSTS END]\n- No hashtags, no links in the post body, no emojis.\n- [HOW OFTEN AND WHERE TO MENTION THE COMPANY OR PRODUCT]\n- [PERSONAL STYLE NOTES, E.G. never add slang or typos the person does not use]\", \"beliefs\": \"- [POSITION 1 THE EXECUTIVE HAS TAKEN PUBLICLY]\n- [POSITION 2]\n- [POSITION 3]\n([WHERE THESE COME FROM, E.G. paraphrased from public posts. [EXEC NAME] should confirm or edit this list.])\", \"exec_weekly_note\": \"\"};\n\n// Rows from the Config tab: columns key | value | notes. Any key with a value overrides the default.\nconst rows = $input.all().map(i => i.json || {});\nconst cfg = {};\nfor (const r of rows) {\n  const k = r.key !== undefined ? r.key : r.Key;\n  const v = r.value !== undefined ? r.value : r.Value;\n  if (k && v !== undefined && String(v).trim() !== '') cfg[String(k).trim()] = String(v);\n}\nreturn [{ json: { ...DEFAULTS, ...cfg } }];\n"
+      },
+      "id": "bc40659c-220a-49e8-9d33-9fa6ec2f3ddc",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.hub_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; ContentBot/1.0)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "1ff43cfb-7781-421e-a3fa-2b5f0352b16f",
+      "name": "Fetch Resource Hub",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "options": {}
+      },
+      "id": "387de99e-16a2-4ad1-9565-3bfe16067e47",
+      "name": "Get Content Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cfg = $('Build Config').first().json;\nconst hubHtml = String($('Fetch Resource Hub').first().json.data || '');\nconst rows = $input.all().map(i => i.json);\n\nconst norm = u => String(u || '').split('#')[0].split('?')[0].replace(/\\/+$/, '').toLowerCase();\nconst textOf = r => (Array.isArray(r && r.content) ? r.content.filter(b => b.type === 'text').map(b => b.text).join('\\n') : '');\nconst parseJson = t => {\n  const s = t.indexOf('{'); const e = t.lastIndexOf('}');\n  if (s < 0 || e <= s) return null;\n  try { return JSON.parse(t.slice(s, e + 1)); } catch (err) { return null; }\n};\nconst isoWeek = d => {\n  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));\n  const day = t.getUTCDay() || 7;\n  t.setUTCDate(t.getUTCDate() + 4 - day);\n  const y = t.getUTCFullYear();\n  const w = Math.ceil((((t - Date.UTC(y, 0, 1)) / 86400000) + 1) / 7);\n  return y + '-W' + String(w).padStart(2, '0');\n};\nconst addDays = (d, n) => new Date(d.getTime() + n * 86400000);\nconst ymd = d => d.toISOString().slice(0, 10);\nconst withUtm = (u, medium, campaign) => u + (u.includes('?') ? '&' : '?') + 'utm_source=linkedin&utm_medium=' + medium + '&utm_campaign=' + campaign;\n\nconst used = new Set(rows.map(r => norm(r['Link used'])).filter(Boolean));\nconst exclude = String(cfg.excluded_url_patterns || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);\n\nconst found = new Map();\nconst re = /href=[\"'](https?:\\/\\/(?:www\\.)?example\\.com\\/resources\\/[^\"'#?\\s]+)/gi;\nlet m;\nwhile ((m = re.exec(hubHtml)) !== null) {\n  const url = m[1].replace(/\\/+$/, '') + '/';\n  const path = url.replace(/^https?:\\/\\/[^/]+\\/resources\\//, '').replace(/\\/$/, '');\n  if (!path) continue;\n  if (exclude.some(p => path.toLowerCase().includes(p))) continue;\n  const parts = path.split('/');\n  found.set(norm(url), { url, category: parts.length > 1 ? parts[0] : 'general', slug: parts[parts.length - 1] });\n}\nconst all = [...found.values()];\nif (all.length === 0) throw new Error('No resource hub article links found. Check hub_url in the Config tab or the page HTML.');\n\nlet pool = all.filter(a => !used.has(norm(a.url)));\nlet poolReset = false;\nif (pool.length < 2) { pool = all; poolReset = true; }\nfor (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }\nconst first = pool[0];\nconst second = pool.find(a => a !== first && a.category !== first.category) || pool.find(a => a !== first);\nreturn [first, second].filter(Boolean).map(a => ({ json: { ...a, poolReset, articlesFound: all.length } }));\n"
+      },
+      "id": "a548edca-3b56-452b-9809-a1f8b69d0d3c",
+      "name": "Pick Articles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; ContentBot/1.0)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "f43f8bde-4d70-4215-9f58-19017f68659e",
+      "name": "Fetch Article",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cfg = $('Build Config').first().json;\nconst picks = $('Pick Articles').all().map(i => i.json);\nconst today = new Date().toISOString().slice(0, 10);\nconst strip = h => String(h)\n  .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n  .replace(/<nav[\\s\\S]*?<\\/nav>/gi, ' ').replace(/<footer[\\s\\S]*?<\\/footer>/gi, ' ').replace(/<header[\\s\\S]*?<\\/header>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')\n  .replace(/&#8217;|&rsquo;/g, \"'\").replace(/&#8211;|&ndash;/g, '-').replace(/&[a-z#0-9]+;/gi, ' ')\n  .replace(/\\s+/g, ' ').trim();\n\nconst system = `You write LinkedIn posts for [COMPANY]'s company page. Audience: [YOUR AUDIENCE].\n\nFACTS (the only facts you may use besides the article text)\n${cfg.facts}\n\nCOMPANY VOICE\n${cfg.company_voice}\n\nRules: use only facts from the article text or the FACTS block. Do not invent numbers, customers, prices, timelines or certifications. Do not name competitors. No emojis. Return JSON only.`;\n\nconst out = [];\n$input.all().forEach((it, i) => {\n  const pick = picks[i];\n  if (!pick) return;\n  const html = String((it.json && it.json.data) || '');\n  const titleM = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);\n  const title = titleM ? strip(titleM[1]) : pick.slug;\n  const text = strip(html).slice(0, 9000);\n  if (text.length < 300) return; // article could not be fetched\n  const user = `Today is ${today}.\nArticle title: ${title}\nArticle URL: ${pick.url}\nArticle text:\n<article>\n${text}\n</article>\n\nWrite one LinkedIn post that makes a reader want to open this article.\n- 60 to 120 words, short paragraphs, one idea.\n- Open with a concrete hook from the article (a number, a trade-off, a common mistake).\n- Name the [TOPIC AREA] it is about.\n- Close with one call-to-action line: invite the reader to read the full guide (link in the first comment), or, if the article is about [CONVERSION TOPICS], invite them to [CTA ACTION] (link in the first comment).\n- Do not put any URL in the post.\n- hashtags: 3 or 4, specific to the topic, no generic ones like #business.\n- image_prompt: a prompt for an image to generate later in Canva that matches the post. Describe subject, composition, lighting, mood and palette. Style: ${cfg.image_style}. No people, no logos, no brand names. At most a 6-word headline as text overlay (state the headline).\n- technology: one of: [CATEGORY 1], [CATEGORY 2], [CATEGORY 3], [CATEGORY 4].\n- cta: \"read\" or \"convert\".\n\nReturn only this JSON:\n{\"technology\":\"\",\"post_content\":\"\",\"hashtags\":[\"#...\"],\"image_prompt\":\"\",\"cta\":\"read|convert\"}`;\n  out.push({ json: {\n    url: pick.url, title, category: pick.category,\n    claudeRequest: { model: cfg.model, max_tokens: 1500, system, messages: [{ role: 'user', content: user }] }\n  } });\n});\nreturn out;\n"
+      },
+      "id": "f6b3ca16-6d01-48ca-b316-e14af0fd302a",
+      "name": "Build Claude Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.claudeRequest) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "767cdfb8-a41b-4a24-a48e-749ddb86ed9e",
+      "name": "Claude: Draft Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Anthropic API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst cfg = $('Build Config').first().json;\nconst reqs = $('Build Claude Request').all().map(i => i.json);\n\nconst norm = u => String(u || '').split('#')[0].split('?')[0].replace(/\\/+$/, '').toLowerCase();\nconst textOf = r => (Array.isArray(r && r.content) ? r.content.filter(b => b.type === 'text').map(b => b.text).join('\\n') : '');\nconst parseJson = t => {\n  const s = t.indexOf('{'); const e = t.lastIndexOf('}');\n  if (s < 0 || e <= s) return null;\n  try { return JSON.parse(t.slice(s, e + 1)); } catch (err) { return null; }\n};\nconst isoWeek = d => {\n  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));\n  const day = t.getUTCDay() || 7;\n  t.setUTCDate(t.getUTCDate() + 4 - day);\n  const y = t.getUTCFullYear();\n  const w = Math.ceil((((t - Date.UTC(y, 0, 1)) / 86400000) + 1) / 7);\n  return y + '-W' + String(w).padStart(2, '0');\n};\nconst addDays = (d, n) => new Date(d.getTime() + n * 86400000);\nconst ymd = d => d.toISOString().slice(0, 10);\nconst withUtm = (u, medium, campaign) => u + (u.includes('?') ? '&' : '?') + 'utm_source=linkedin&utm_medium=' + medium + '&utm_campaign=' + campaign;\n\nconst now = new Date();\nconst week = isoWeek(now);\nconst slots = [addDays(now, 2), addDays(now, 4)]; // Wednesday and Friday when run on Monday\nconst out = [];\n$input.all().forEach((it, i) => {\n  const req = reqs[i];\n  if (!req) return;\n  const text = textOf(it.json);\n  const p = parseJson(text);\n  const date = ymd(slots[Math.min(out.length, 1)]);\n  if (!p || !p.post_content) {\n    out.push({ json: {\n      'Week': week, 'Channel': 'Company page', 'Content type': 'Resource hub article', 'Suggested date': date,\n      'Technology / Topic': '', 'Post content': '', 'Hashtags': '', 'Link used': req.url, 'CTA link': '',\n      'Image prompt (Canva)': '', 'First comment': '', 'Sources': req.url,\n      'Notes': 'PARSE ERROR, check the raw answer: ' + text.slice(0, 300), 'Status': 'Needs check', 'Posted URL': '', 'Created': now.toISOString()\n    } });\n    return;\n  }\n  const campaign = 'resource-hub-' + week;\n  const link = withUtm(req.url, 'company-post', campaign);\n  const quote = withUtm(cfg.cta_url, 'company-post', campaign);\n  const body = String(p.post_content).replace(/https?:\\/\\/\\S+/g, '').replace(/[ \\t]+\\n/g, '\\n').trim();\n  const tags = (Array.isArray(p.hashtags) ? p.hashtags : String(p.hashtags || '').split(/\\s+/))\n    .map(t => String(t).trim()).filter(Boolean).map(t => t.startsWith('#') ? t : '#' + t).slice(0, 4).join(' ');\n  const firstComment = p.cta === 'convert'\n    ? '[CTA TEXT]: ' + quote + '\\nFull guide: ' + link\n    : 'Read the full guide: ' + link + '\\nReady to get started? [CTA TEXT]: ' + quote;\n  out.push({ json: {\n    'Week': week, 'Channel': 'Company page', 'Content type': 'Resource hub article', 'Suggested date': date,\n    'Technology / Topic': p.technology || req.category, 'Post content': body, 'Hashtags': tags,\n    'Link used': link, 'CTA link': quote, 'Image prompt (Canva)': p.image_prompt || '',\n    'First comment': firstComment, 'Sources': req.title + ' - ' + req.url, 'Notes': '',\n    'Status': 'Draft', 'Posted URL': '', 'Created': now.toISOString()\n  } });\n});\nreturn out;\n"
+      },
+      "id": "9a4789e4-5f45-4641-a89d-28b74ee2affc",
+      "name": "Parse Post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "8655d187-e54b-4d1a-8e42-02e11a511969",
+      "name": "Append to Content",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2400,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rows = $('Parse Post').all().map(i => i.json).filter(r => r['Post content']);\nif (!rows.length) return [];\nconst cfg = $('Build Config').first().json;\nconst lines = rows.map((r, i) => {\n  const firstLine = String(r['Post content']).split('\\n').filter(Boolean)[0].slice(0, 160);\n  return `*${i + 1}. ${r['Suggested date']} · ${r['Technology / Topic']}*\\n> ${firstLine}\\n${r['Hashtags']}\\n${String(r['Link used']).split('?')[0]}`;\n});\nconst sheet = cfg.sheet_url ? `\\nContent sheet: ${cfg.sheet_url}` : '';\nreturn [{ json: { text: `*Company page: ${rows.length} posts ready for this week*\\n\\n${lines.join('\\n\\n')}\\n${sheet}\\nCopy the post, create the image in Canva from the image prompt, put the link in the first comment, then set Status to Posted.` } }];\n"
+      },
+      "id": "8d8167c8-55a1-414d-ab38-4313e8abd9a4",
+      "name": "Build Slack Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SLACK_CHANNEL_ID"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {},
+        "resource": "message",
+        "operation": "post"
+      },
+      "id": "f7b5cb73-a656-469a-96df-091bf2f7681f",
+      "name": "Slack: Weekly Posts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2880,
+        300
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Company posts from the resource hub\nEvery Monday: picks 2 unused articles from the hub, Claude drafts a post, hashtags and a Canva image prompt per article, rows go to the **Content** tab, Slack gets the list.\n\n**Before activating**\n1. Replace `YOUR_SHEET_ID` and `YOUR_SLACK_CHANNEL_ID` in the Sheets and Slack nodes\n2. Create credentials: Google Sheets, Slack, and an HTTP Header Auth credential (name `x-api-key`, value = Anthropic API key)\n3. Run once with **Execute workflow** and check the Content tab",
+        "height": 210,
+        "width": 520
+      },
+      "id": "93eea9f6-f66e-41ed-90a6-802cb938ee94",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 07:00": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Config": {
+      "main": [
+        [
+          {
+            "node": "Build Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Resource Hub",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Resource Hub": {
+      "main": [
+        [
+          {
+            "node": "Get Content Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Content Rows": {
+      "main": [
+        [
+          {
+            "node": "Pick Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Articles": {
+      "main": [
+        [
+          {
+            "node": "Fetch Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Article": {
+      "main": [
+        [
+          {
+            "node": "Build Claude Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Claude Request": {
+      "main": [
+        [
+          {
+            "node": "Claude: Draft Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Draft Post": {
+      "main": [
+        [
+          {
+            "node": "Parse Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Post": {
+      "main": [
+        [
+          {
+            "node": "Append to Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Content": {
+      "main": [
+        [
+          {
+            "node": "Build Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack Message": {
+      "main": [
+        [
+          {
+            "node": "Slack: Weekly Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

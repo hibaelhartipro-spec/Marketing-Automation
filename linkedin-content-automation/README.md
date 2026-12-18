@@ -14,9 +14,9 @@ A small marketing team needs to post consistently on two channels (company page 
 
 | File | What it is |
 |---|---|
-| [`n8n/01-company-posts-from-resource-hub.json`](n8n/01-company-posts-from-resource-hub.json) | Weekly company page posts from your own articles |
-| [`n8n/02-executive-posts-from-web-research.json`](n8n/02-executive-posts-from-web-research.json) | Weekly executive post drafts from web research |
-| [`n8n/03-topic-alerts-and-comment-drafts.json`](n8n/03-topic-alerts-and-comment-drafts.json) | Daily alerts and comment drafts on relevant LinkedIn posts |
+| [`n8n-blueprints/01-company-posts-from-resource-hub.json`](n8n-blueprints/01-company-posts-from-resource-hub.json) | Weekly company page posts from your own articles |
+| [`n8n-blueprints/02-executive-posts-from-web-research.json`](n8n-blueprints/02-executive-posts-from-web-research.json) | Weekly executive post drafts from web research |
+| [`n8n-blueprints/03-topic-alerts-and-comment-drafts.json`](n8n-blueprints/03-topic-alerts-and-comment-drafts.json) | Daily alerts and comment drafts on relevant LinkedIn posts |
 | [`sheet/LinkedIn-Content-Sheet-Template.xlsx`](sheet/LinkedIn-Content-Sheet-Template.xlsx) | The Google Sheet all three workflows read and write |
 
 ## How it fits together

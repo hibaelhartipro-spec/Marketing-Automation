@@ -4,7 +4,7 @@ Five automation workflows I built for paid marketing: three AI-assisted Google A
 
 **See the workflows in action:** [hiba-marketingautomations.netlify.app](https://hiba-marketingautomations.netlify.app/)
 
-The Google Ads workflows are simplified overviews, and the two Make scenarios also include sanitized exports in [`blueprints/`](blueprints/) with all accounts, IDs and tokens replaced by `xxxx`. The real setups contain company and client-specific settings, accounts and data, so those are left out. What you see here is the purpose, the flow, the tools and the design thinking.
+The Google Ads workflows are simplified overviews, and the two Make scenarios also include sanitized exports in [`make-blueprints/`](make-blueprints/) with all accounts, IDs and tokens replaced by `xxxx`. The real setups contain company and client-specific settings, accounts and data, so those are left out. What you see here is the purpose, the flow, the tools and the design thinking.
 
 ## AI-assisted Google Ads workflows
 
